@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+
+  postgres-db:
+    image: postgres:16
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: studentservice
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - app-net
+
+  crud-service:
+    build:
+      context: .
+      dockerfile: ./CrudService/Dockerfile
+    container_name: crud-service
+    restart: always
+    depends_on:
+      - postgres-db
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Host=postgres-db;Port=5432;Database=studentservice;Username=postgres;Password=postgres"
+    ports:
+      - "8080:8080"
+    networks:
+      - app-net
+
+  report-service:
+    build:
+      context: .
+      dockerfile: ./ReportService/Dockerfile
+    container_name: report-service
+    restart: always
+    depends_on:
+      - crud-service
+    environment:
+      ASPNETCORE_URLS: "http://+:8081"
+      CrudServiceUrl: "http://crud-service:8080/"
+    ports:
+      - "8081:8081"
+    networks:
+      - app-net
+
+volumes:
+  db_data:
+
+networks:
+  app-net:
+    driver: bridge
